@@ -59,6 +59,28 @@ final class Psr18ViesLookupTest extends TestCase
         self::assertFalse($check->valid);
     }
 
+    /**
+     * What the live service actually answers for a number it does not know
+     * (measured 2026-10-09 from daumedia/billing): userError "INVALID", not
+     * "VALID". That is a definite "no", not a missing answer.
+     */
+    public function testViesUserErrorInvalidIsARejectionNotAnOutage(): void
+    {
+        $lookup = $this->lookup([self::json(['isValid' => false, 'userError' => 'INVALID'])]);
+
+        $check = $lookup->lookup('DE', 'DE123456789');
+
+        self::assertNotNull($check);
+        self::assertFalse($check->valid);
+    }
+
+    public function testUserErrorInvalidNeverConfirmsANumber(): void
+    {
+        $lookup = $this->lookup([self::json(['isValid' => true, 'userError' => 'INVALID'])]);
+
+        self::assertNull($lookup->lookup('DE', 'DE123456789'));
+    }
+
     public function testTheRequestGoesToTheCommissionsRestEndpointWithoutTheCountryPrefix(): void
     {
         $lookup = $this->lookup([self::json(['isValid' => true])], $client);

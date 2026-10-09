@@ -73,7 +73,15 @@ final readonly class Psr18ViesLookup implements ViesLookupInterface
         // VIES reports its own problems in-band with HTTP 200. INVALID_INPUT,
         // MS_UNAVAILABLE, TIMEOUT and friends mean "no answer", which is very
         // much not the same as "the number is invalid".
+        //
+        // "INVALID" is the exception: it is what the live service answers for a
+        // number it does not know, i.e. a definite rejection. It is accepted
+        // only together with isValid = false, so it can never confirm a number.
         $userError = isset($data['userError']) ? strtoupper((string) $data['userError']) : 'VALID';
+
+        if ($userError === 'INVALID' && $data['isValid'] === false) {
+            $userError = 'VALID';
+        }
 
         if ($userError !== 'VALID' && $userError !== '') {
             return null;
